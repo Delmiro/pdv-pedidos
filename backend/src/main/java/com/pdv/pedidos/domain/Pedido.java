@@ -1,5 +1,8 @@
 package com.pdv.pedidos.domain;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -10,7 +13,12 @@ public class Pedido {
     private final int quantidade;
     private final LocalDateTime dataCriacao;
 
-    public Pedido(UUID id, String produto, int quantidade, LocalDateTime dataCriacao) {
+    @JsonCreator
+    public Pedido(
+            @JsonProperty("id") UUID id,
+            @JsonProperty("produto") String produto,
+            @JsonProperty("quantidade") int quantidade,
+            @JsonProperty("dataCriacao") LocalDateTime dataCriacao) {
         this.id = id;
         this.produto = produto;
         this.quantidade = quantidade;
