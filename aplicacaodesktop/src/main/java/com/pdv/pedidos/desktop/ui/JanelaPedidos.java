@@ -32,6 +32,7 @@ public class JanelaPedidos extends JFrame {
     private final JTextField campoQuantidade;
     private final JTable tabelaPedidos;
     private final ClientePedidos clientePedidos;
+    private final MonitorStatus monitorStatus;
 
     public JanelaPedidos() {
         super("PDV Pedidos");
@@ -39,6 +40,7 @@ public class JanelaPedidos extends JFrame {
         campoQuantidade = new JTextField(8);
         tabelaPedidos = criarTabela();
         clientePedidos = new ClientePedidos();
+        monitorStatus = new MonitorStatus(clientePedidos, this);
         configurarJanela();
         montarConteudo();
     }
@@ -49,8 +51,16 @@ public class JanelaPedidos extends JFrame {
     }
 
     void registrarEnvioAceito(PedidoEnvio pedido) {
-        DefaultTableModel modelo = (DefaultTableModel) tabelaPedidos.getModel();
-        modelo.addRow(new Object[] {pedido.getId().toString(), STATUS_INICIAL});
+        modelo().addRow(new Object[] {pedido.getId().toString(), STATUS_INICIAL});
+        monitorStatus.acompanhar(pedido.getId());
+    }
+
+    void atualizarStatus(UUID id, String status) {
+        modelo().atualizar(id.toString(), status);
+    }
+
+    private ModeloTabelaPedidos modelo() {
+        return (ModeloTabelaPedidos) tabelaPedidos.getModel();
     }
 
     void mostrarErro(String mensagem) {
@@ -127,6 +137,15 @@ public class JanelaPedidos extends JFrame {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
+        }
+
+        void atualizar(String id, String status) {
+            for (int linha = 0; linha < getRowCount(); linha++) {
+                if (id.equals(String.valueOf(getValueAt(linha, 0)))) {
+                    setValueAt(status, linha, 1);
+                    return;
+                }
+            }
         }
     }
 }

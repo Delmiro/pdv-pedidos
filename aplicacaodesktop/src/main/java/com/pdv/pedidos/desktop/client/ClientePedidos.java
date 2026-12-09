@@ -1,5 +1,6 @@
 package com.pdv.pedidos.desktop.client;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -10,6 +11,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Optional;
+import java.util.UUID;
 
 public class ClientePedidos {
 
@@ -37,16 +40,57 @@ public class ClientePedidos {
         }
     }
 
+    public Optional<String> consultarStatus(UUID id) throws IOException {
+        HttpURLConnection conexao = abrirConsulta(id);
+        try {
+            return lerStatus(conexao);
+        } finally {
+            conexao.disconnect();
+        }
+    }
+
     private HttpURLConnection abrir(PedidoEnvio pedido) throws IOException {
-        HttpURLConnection conexao = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conexao = conectar(url);
         conexao.setRequestMethod("POST");
-        conexao.setConnectTimeout(TIMEOUT_MS);
-        conexao.setReadTimeout(TIMEOUT_MS);
         conexao.setDoOutput(true);
         conexao.setRequestProperty("Content-Type", "application/json");
-        conexao.setRequestProperty("Accept", "application/json");
         escrever(conexao, pedido);
         return conexao;
+    }
+
+    private HttpURLConnection abrirConsulta(UUID id) throws IOException {
+        HttpURLConnection conexao = conectar(url + "/status/" + id);
+        conexao.setRequestMethod("GET");
+        return conexao;
+    }
+
+    private HttpURLConnection conectar(String destino) throws IOException {
+        HttpURLConnection conexao = (HttpURLConnection) new URL(destino).openConnection();
+        conexao.setConnectTimeout(TIMEOUT_MS);
+        conexao.setReadTimeout(TIMEOUT_MS);
+        conexao.setRequestProperty("Accept", "application/json");
+        return conexao;
+    }
+
+    private Optional<String> lerStatus(HttpURLConnection conexao) throws IOException {
+        int codigo = conexao.getResponseCode();
+        if (codigo == HttpURLConnection.HTTP_NOT_FOUND) {
+            return Optional.empty();
+        }
+        if (codigo != HttpURLConnection.HTTP_OK) {
+            throw new IOException("Falha ao consultar status");
+        }
+        return Optional.of(lerCorpoStatus(conexao));
+    }
+
+    private String lerCorpoStatus(HttpURLConnection conexao) throws IOException {
+        try (InputStream entrada = conexao.getInputStream()) {
+            CorpoStatus corpo = mapper.readValue(entrada, CorpoStatus.class);
+            if (corpo.getStatus() == null || corpo.getStatus().trim().isEmpty()) {
+                throw new IOException("Status ausente");
+            }
+            return corpo.getStatus();
+        }
     }
 
     private void escrever(HttpURLConnection conexao, PedidoEnvio pedido) throws IOException {
@@ -95,6 +139,7 @@ public class ClientePedidos {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        objectMapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
         return objectMapper;
     }
 }
