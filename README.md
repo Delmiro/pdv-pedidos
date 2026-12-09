@@ -20,21 +20,6 @@ A tela consulta `GET /api/pedidos/status/{id}` a cada 4 segundos e atualiza a me
 
 ![Status SUCESSO](docs/imagens/tela-sucesso.png)
 
-```mermaid
-flowchart LR
-  usuario[Usuario] --> swing[JanelaPedidos]
-  swing -->|POST| controller[PedidoController]
-  controller --> service[PedidoService]
-  service --> store[PedidoStatusStore]
-  service --> publisher[PedidoPublisher]
-  publisher --> entrada[fila de entrada]
-  entrada --> consumer[PedidoConsumer]
-  consumer --> store
-  consumer --> statusPub[StatusPublisher]
-  statusPub --> filasStatus[filas de sucesso e falha]
-  entrada -->|rejeicao| dlq[DLQ]
-  swing -->|GET a cada 4 s| controller
-```
 
 Módulos `backend` e `aplicacaodesktop`. Java 8, Spring Boot 2.7.18, RabbitMQ, Swing, Jackson 2.13.5 e JUnit 5 com Mockito no teste de `PedidoPublisher`.
 
