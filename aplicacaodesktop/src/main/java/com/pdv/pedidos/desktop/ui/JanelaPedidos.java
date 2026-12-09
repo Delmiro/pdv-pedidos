@@ -1,14 +1,22 @@
 package com.pdv.pedidos.desktop.ui;
 
+import com.pdv.pedidos.desktop.client.ClientePedidos;
+import com.pdv.pedidos.desktop.model.PedidoEnvio;
+
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -18,15 +26,19 @@ import javax.swing.table.DefaultTableModel;
 
 public class JanelaPedidos extends JFrame {
 
+    static final String STATUS_INICIAL = "ENVIADO, AGUARDANDO PROCESSO";
+
     private final JTextField campoProduto;
     private final JTextField campoQuantidade;
     private final JTable tabelaPedidos;
+    private final ClientePedidos clientePedidos;
 
     public JanelaPedidos() {
         super("PDV Pedidos");
         campoProduto = new JTextField(20);
         campoQuantidade = new JTextField(8);
         tabelaPedidos = criarTabela();
+        clientePedidos = new ClientePedidos();
         configurarJanela();
         montarConteudo();
     }
@@ -34,6 +46,15 @@ public class JanelaPedidos extends JFrame {
     public void exibir() {
         setLocationRelativeTo(null);
         setVisible(true);
+    }
+
+    void registrarEnvioAceito(PedidoEnvio pedido) {
+        DefaultTableModel modelo = (DefaultTableModel) tabelaPedidos.getModel();
+        modelo.addRow(new Object[] {pedido.getId().toString(), STATUS_INICIAL});
+    }
+
+    void mostrarErro(String mensagem) {
+        JOptionPane.showMessageDialog(this, mensagem, "PDV Pedidos", JOptionPane.WARNING_MESSAGE);
     }
 
     private void configurarJanela() {
@@ -56,8 +77,38 @@ public class JanelaPedidos extends JFrame {
         painel.add(campoProduto);
         painel.add(new JLabel("Quantidade"));
         painel.add(campoQuantidade);
-        painel.add(new JButton("Enviar Pedido"));
+        painel.add(criarBotaoEnviar());
         return painel;
+    }
+
+    private JButton criarBotaoEnviar() {
+        JButton botao = new JButton("Enviar Pedido");
+        botao.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent evento) {
+                enviarPedido();
+            }
+        });
+        return botao;
+    }
+
+    private void enviarPedido() {
+        PedidoEnvio pedido = criarPedido();
+        if (pedido == null) {
+            return;
+        }
+        new EnvioPedidoWorker(clientePedidos, pedido, this).execute();
+    }
+
+    private PedidoEnvio criarPedido() {
+        try {
+            int quantidade = Integer.parseInt(campoQuantidade.getText().trim());
+            return new PedidoEnvio(
+                    UUID.randomUUID(), campoProduto.getText().trim(), quantidade, LocalDateTime.now());
+        } catch (NumberFormatException ex) {
+            mostrarErro("quantidade deve ser maior que zero");
+            return null;
+        }
     }
 
     private JTable criarTabela() {
