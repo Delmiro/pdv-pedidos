@@ -20,6 +20,7 @@ final class MonitorStatus {
     private final Set<UUID> aguardando;
     private final Timer timer;
     private boolean consultando;
+    private boolean avisouFalha;
 
     MonitorStatus(ClientePedidos cliente, JanelaPedidos janela) {
         this.cliente = cliente;
@@ -33,11 +34,25 @@ final class MonitorStatus {
         aguardando.add(id);
     }
 
-    void concluir(List<AtualizacaoStatus> atualizacoes) {
+    void concluir(List<AtualizacaoStatus> atualizacoes, String falha) {
+        boolean atualizou = false;
         for (AtualizacaoStatus atualizacao : atualizacoes) {
-            publicar(atualizacao);
+            atualizou = publicar(atualizacao) || atualizou;
         }
+        avisarSePreciso(atualizou, falha);
         consultando = false;
+    }
+
+    private void avisarSePreciso(boolean atualizou, String falha) {
+        if (atualizou) {
+            avisouFalha = false;
+            return;
+        }
+        if (falha == null || avisouFalha) {
+            return;
+        }
+        avisouFalha = true;
+        janela.mostrarErro(falha);
     }
 
     private Timer criarTimer() {
@@ -60,14 +75,15 @@ final class MonitorStatus {
         new ConsultaStatusWorker(cliente, ids, this).execute();
     }
 
-    private void publicar(AtualizacaoStatus atualizacao) {
+    private boolean publicar(AtualizacaoStatus atualizacao) {
         if (atualizacao.getStatus() == null) {
-            return;
+            return false;
         }
         janela.atualizarStatus(atualizacao.getId(), atualizacao.getStatus());
         if (ehFinal(atualizacao.getStatus())) {
             aguardando.remove(atualizacao.getId());
         }
+        return true;
     }
 
     private boolean ehFinal(String status) {

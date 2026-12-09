@@ -1,5 +1,6 @@
 package com.pdv.pedidos.desktop.client;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -16,14 +17,13 @@ import java.util.UUID;
 
 public class ClientePedidos {
 
-    static final String URL_PEDIDOS = "http://localhost:8080/api/pedidos";
     private static final int TIMEOUT_MS = 8000;
 
     private final ObjectMapper mapper;
     private final String url;
 
     public ClientePedidos() {
-        this(URL_PEDIDOS);
+        this(ConfiguracaoApi.urlPedidos());
     }
 
     ClientePedidos(String url) {
@@ -32,6 +32,22 @@ public class ClientePedidos {
     }
 
     public ResultadoEnvio enviar(PedidoEnvio pedido) throws IOException {
+        try {
+            return postar(pedido);
+        } catch (IOException ex) {
+            throw MensagensRede.traduzir(ex);
+        }
+    }
+
+    public Optional<String> consultarStatus(UUID id) throws IOException {
+        try {
+            return consultar(id);
+        } catch (IOException ex) {
+            throw MensagensRede.traduzir(ex);
+        }
+    }
+
+    private ResultadoEnvio postar(PedidoEnvio pedido) throws IOException {
         HttpURLConnection conexao = abrir(pedido);
         try {
             return interpretar(conexao);
@@ -40,7 +56,7 @@ public class ClientePedidos {
         }
     }
 
-    public Optional<String> consultarStatus(UUID id) throws IOException {
+    private Optional<String> consultar(UUID id) throws IOException {
         HttpURLConnection conexao = abrirConsulta(id);
         try {
             return lerStatus(conexao);
@@ -85,11 +101,19 @@ public class ClientePedidos {
 
     private String lerCorpoStatus(HttpURLConnection conexao) throws IOException {
         try (InputStream entrada = conexao.getInputStream()) {
-            CorpoStatus corpo = mapper.readValue(entrada, CorpoStatus.class);
+            CorpoStatus corpo = lerJson(entrada, CorpoStatus.class);
             if (corpo.getStatus() == null || corpo.getStatus().trim().isEmpty()) {
-                throw new IOException("Status ausente");
+                throw MensagensRede.jsonInvalido(new IOException("Status ausente"));
             }
             return corpo.getStatus();
+        }
+    }
+
+    private <T> T lerJson(InputStream entrada, Class<T> tipo) throws IOException {
+        try {
+            return mapper.readValue(entrada, tipo);
+        } catch (JsonProcessingException ex) {
+            throw MensagensRede.jsonInvalido(ex);
         }
     }
 
@@ -110,21 +134,13 @@ public class ClientePedidos {
         return ResultadoEnvio.falha("Falha ao enviar pedido");
     }
 
-    private String lerErro(HttpURLConnection conexao) {
-        try {
-            return textrrro(conexao);
-        } catch (IOException ex) {
-            return "dados invalidos";
-        }
-    }
-
-    private String textrrro(HttpURLConnection conexao) throws IOException {
+    private String lerErro(HttpURLConnection conexao) throws IOException {
         InputStream fluxo = conexao.getErrorStream();
         if (fluxo == null) {
-            return "dados invalidos";
+            throw MensagensRede.jsonInvalido(new IOException("Corpo vazio"));
         }
         try (InputStream entrada = fluxo) {
-            return mensagem(mapper.readValue(entrada, CorpoErro.class));
+            return mensagem(lerJson(entrada, CorpoErro.class));
         }
     }
 

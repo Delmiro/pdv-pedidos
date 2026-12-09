@@ -1,6 +1,7 @@
 package com.pdv.pedidos.desktop.ui;
 
 import com.pdv.pedidos.desktop.client.ClientePedidos;
+import com.pdv.pedidos.desktop.client.MensagensRede;
 import com.pdv.pedidos.desktop.client.ResultadoEnvio;
 import com.pdv.pedidos.desktop.model.PedidoEnvio;
 
@@ -25,7 +26,7 @@ final class EnvioPedidoWorker extends SwingWorker<ResultadoEnvio, Void> {
         try {
             return cliente.enviar(pedido);
         } catch (IOException ex) {
-            return ResultadoEnvio.falha("Nao foi possivel conectar ao backend");
+            return ResultadoEnvio.falha(ex.getMessage());
         }
     }
 
@@ -49,7 +50,14 @@ final class EnvioPedidoWorker extends SwingWorker<ResultadoEnvio, Void> {
             Thread.currentThread().interrupt();
             return ResultadoEnvio.falha("Envio interrompido");
         } catch (ExecutionException ex) {
-            return ResultadoEnvio.falha("Nao foi possivel conectar ao backend");
+            return ResultadoEnvio.falha(mensagem(ex));
         }
+    }
+
+    private String mensagem(ExecutionException ex) {
+        if (ex.getCause() != null && ex.getCause().getMessage() != null) {
+            return ex.getCause().getMessage();
+        }
+        return MensagensRede.OFFLINE;
     }
 }

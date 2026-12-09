@@ -15,6 +15,7 @@ final class ConsultaStatusWorker extends SwingWorker<List<AtualizacaoStatus>, Vo
     private final ClientePedidos cliente;
     private final List<UUID> ids;
     private final MonitorStatus monitor;
+    private String falhaRede;
 
     ConsultaStatusWorker(ClientePedidos cliente, List<UUID> ids, MonitorStatus monitor) {
         this.cliente = cliente;
@@ -33,13 +34,14 @@ final class ConsultaStatusWorker extends SwingWorker<List<AtualizacaoStatus>, Vo
 
     @Override
     protected void done() {
-        monitor.concluir(lerResultado());
+        monitor.concluir(lerResultado(), falhaRede);
     }
 
     private AtualizacaoStatus consultar(UUID id) {
         try {
             return new AtualizacaoStatus(id, cliente.consultarStatus(id).orElse(null));
         } catch (IOException ex) {
+            falhaRede = ex.getMessage();
             return new AtualizacaoStatus(id, null);
         }
     }

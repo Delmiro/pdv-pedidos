@@ -111,13 +111,29 @@ public class JanelaPedidos extends JFrame {
     }
 
     private PedidoEnvio criarPedido() {
+        String produto = campoProduto.getText().trim();
+        if (produto.isEmpty()) {
+            mostrarErro("produto nao pode ser vazio");
+            return null;
+        }
+        int quantidade = lerQuantidade();
+        if (quantidade < 1) {
+            return null;
+        }
+        return new PedidoEnvio(UUID.randomUUID(), produto, quantidade, LocalDateTime.now());
+    }
+
+    private int lerQuantidade() {
         try {
             int quantidade = Integer.parseInt(campoQuantidade.getText().trim());
-            return new PedidoEnvio(
-                    UUID.randomUUID(), campoProduto.getText().trim(), quantidade, LocalDateTime.now());
+            if (quantidade < 1) {
+                mostrarErro("quantidade deve ser maior que zero");
+                return 0;
+            }
+            return quantidade;
         } catch (NumberFormatException ex) {
             mostrarErro("quantidade deve ser maior que zero");
-            return null;
+            return 0;
         }
     }
 
