@@ -14,9 +14,9 @@ spring:
 pedidos:
   filas:
     entrada: pedidos.entrada.diego
-    entrada-dlq: pedidos.entrada.dlq
-    status-sucesso: pedidos.status.sucesso
-    status-falha: pedidos.status.falha
+    entrada-dlq: pedidos.entrada.diego.dlq
+    status-sucesso: pedidos.status.sucesso.diego
+    status-falha: pedidos.status.falha.diego
 
 logging:
   level:

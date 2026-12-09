@@ -1,6 +1,7 @@
 package com.pdv.pedidos.service;
 
 import com.pdv.pedidos.domain.Pedido;
+import com.pdv.pedidos.domain.StatusPedido;
 import com.pdv.pedidos.exception.ExcecaoDeProcessamento;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,12 +16,15 @@ public class PedidoConsumer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PedidoConsumer.class);
     private static final int TAXA_FALHA_PERCENTUAL = 20;
+    private static final String MENSAGEM_FALHA = "Falha simulada no processamento";
 
     private final PedidoStatusStore statusStore;
+    private final StatusPublisher statusPublisher;
     private final Random random = new Random();
 
-    public PedidoConsumer(PedidoStatusStore statusStore) {
+    public PedidoConsumer(PedidoStatusStore statusStore, StatusPublisher statusPublisher) {
         this.statusStore = statusStore;
+        this.statusPublisher = statusPublisher;
     }
 
     @RabbitListener(queues = "${pedidos.filas.entrada}")
@@ -30,12 +34,22 @@ public class PedidoConsumer {
         statusStore.atualizar(id, "PROCESSANDO");
         aguardarProcessamento();
         if (simulaFalha()) {
-            statusStore.atualizar(id, "FALHA");
-            LOGGER.info("Fim do processamento com falha. id={}", id);
-            throw new ExcecaoDeProcessamento("Falha simulada no processamento");
+            registrarFalha(id);
+            throw new ExcecaoDeProcessamento(MENSAGEM_FALHA);
         }
+        registrarSucesso(id);
+    }
+
+    private void registrarSucesso(UUID id) {
         statusStore.atualizar(id, "SUCESSO");
+        statusPublisher.publicarSucesso(StatusPedido.sucesso(id));
         LOGGER.info("Fim do processamento. id={}", id);
+    }
+
+    private void registrarFalha(UUID id) {
+        statusStore.atualizar(id, "FALHA");
+        statusPublisher.publicaFalha(StatusPedido.falha(id, MENSAGEM_FALHA));
+        LOGGER.info("Fim do processamento com falha. id={}", id);
     }
 
     private void aguardarProcessamento() {
@@ -44,7 +58,7 @@ public class PedidoConsumer {
             Thread.sleep(millis);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new ExcecaoDeProcessamento("Processamento interropido");
+            throw new ExcecaoDeProcessamento("Processamento interrompido");
         }
     }
 
