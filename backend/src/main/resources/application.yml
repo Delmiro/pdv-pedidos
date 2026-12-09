@@ -13,7 +13,7 @@ spring:
 
 pedidos:
   filas:
-    entrada: pedidos.entrada
+    entrada: pedidos.entrada.diego
     entrada-dlq: pedidos.entrada.dlq
     status-sucesso: pedidos.status.sucesso
     status-falha: pedidos.status.falha
