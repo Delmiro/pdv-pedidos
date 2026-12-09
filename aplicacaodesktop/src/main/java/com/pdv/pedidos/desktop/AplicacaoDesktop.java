@@ -1,6 +1,7 @@
 package com.pdv.pedidos.desktop;
 
-import javax.swing.JFrame;
+import com.pdv.pedidos.desktop.ui.JanelaPedidos;
+
 import javax.swing.SwingUtilities;
 
 public class AplicacaoDesktop {
@@ -9,11 +10,7 @@ public class AplicacaoDesktop {
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
-                JFrame janela = new JFrame("PDV Pedidos");
-                janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-                janela.setSize(480, 320);
-                janela.setLocationRelativeTo(null);
-                janela.setVisible(true);
+                new JanelaPedidos().exibir();
             }
         });
     }
