@@ -1,0 +1,23 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: pdv-pedidos
+  rabbitmq:
+    host: jaragua-01.lmq.cloudamqp.com
+    port: 5672
+    username: bjnuffmq
+    password: gj-YQIiEXyfxQxjsZtiYDKeXIT8ppUq7
+    virtual-host: bjnuffmq
+
+pedidos:
+  filas:
+    entrada: pedidos.entrada
+    entrada-dlq: pedidos.entrada.dlq
+    status-sucesso: pedidos.status.sucesso
+    status-falha: pedidos.status.falha
+
+logging:
+  level:
+    com.pdv.pedidos: INFO
