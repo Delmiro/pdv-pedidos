@@ -10,7 +10,11 @@ Aplicação desktop Java Swing integrada a um backend Spring Boot. O aceite do p
 ![JUnit 5](https://img.shields.io/badge/JUnit-5-25A162?logo=junit5&logoColor=white)
 ![Mockito](https://img.shields.io/badge/Mockito-starter--test-C71A36)
 
-A janela gera o UUID, envia `POST /api/pedidos` e, no `202`, mostra `ENVIADO, AGUARDANDO PROCESSO`. O consumer espera de 1 a 3 segundos e termina em `SUCESSO` ou, em cerca de 20% dos casos, em `FALHA` com a mensagem original na DLQ. A cada 4 segundos a tela consulta `GET /api/pedidos/status/{id}` e atualiza a mesma linha. O status fica em memória.
+A janela gera o UUID e envia `POST /api/pedidos`. No `202`, a linha mostra `ENVIADO, AGUARDANDO PROCESSO`.
+
+O consumer espera de 1 a 3 segundos. O resultado é `SUCESSO` ou, em cerca de 20% dos casos, `FALHA`. Na falha, o pedido original vai para a DLQ.
+
+A tela consulta `GET /api/pedidos/status/{id}` a cada 4 segundos e atualiza a mesma linha. O status fica em memória.
 
 ![Pedido aceito](docs/imagens/tela-aguardando.png)
 
